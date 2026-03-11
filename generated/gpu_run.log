@@ -1,0 +1,7 @@
+device=0 name=NVIDIA GeForce RTX 3050 Laptop GPU sm=16 samples=32 size=1280x720 kernel_ms=200702.81 seed=42424242 run_seed=11499820924201361114
+device=0 name=NVIDIA GeForce RTX 3050 Laptop GPU sm=16 samples=32 size=1280x720 kernel_ms=220548.45 seed=42424242 run_seed=15919123071981762879
+device=0 name=NVIDIA GeForce RTX 3050 Laptop GPU sm=16 samples=24 size=1280x720 kernel_ms=285665.53 seed=77777777 run_seed=11901326650558549620
+device=0 name=NVIDIA GeForce RTX 3050 Laptop GPU sm=16 samples=16 size=960x540 kernel_ms=141295.02 seed=77777777 run_seed=12799138108927079924
+device=0 name=NVIDIA GeForce RTX 3050 Laptop GPU sm=16 samples=12 size=960x540 kernel_ms=76384.06 seed=42424242 run_seed=14364637012906549316
+device=0 name=NVIDIA GeForce RTX 3050 Laptop GPU sm=16 samples=16 size=1280x720 kernel_ms=311431.47 seed=2179716157730519475 run_seed=5985095321152775419
+device=0 name=NVIDIA GeForce RTX 3050 Laptop GPU sm=16 samples=16 size=1280x720 kernel_ms=266894.53 seed=5655133447051419251 run_seed=14441952403388014294

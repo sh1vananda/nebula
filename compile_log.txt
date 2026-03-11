@@ -1,0 +1,10 @@
+error.zig:1:51: error: found compile log statement
+const std = @import("std"); pub fn main() !void { @compileLog(@typeInfo(std.process)); }
+                                                  ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+referenced by:
+    callMain [inlined]: C:\zig\lib\std\start.zig:677:59
+    WinStartup: C:\zig\lib\std\start.zig:477:17
+    2 reference(s) hidden; use '-freference-trace=4' to see all references
+
+Compile Log Output:
+@as(builtin.Type, .{ .struct = .{ .layout = .auto, .backing_integer = null, .fields = &.{}[0..0], .decls = &.{ .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... }, .{ ... } }[0..58], .is_tuple = false } })

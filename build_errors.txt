@@ -1,0 +1,35 @@
+install
++- install nebula
+   +- compile exe nebula Debug x86_64-windows 3 errors
+C:\zig\lib\std\dynamic_library.zig:22:26: error: unsupported platform
+            const open = @compileError("unsupported platform");
+                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+referenced by:
+    open: C:\zig\lib\std\dynamic_library.zig:36:45
+    renderGpu: src\gpu.zig:14:32
+    6 reference(s) hidden; use '-freference-trace=8' to see all references
+src\gpu.zig:30:17: error: union 'builtin.CallingConvention' has no member named 'C'
+    ) callconv(.C) void;
+               ~^
+C:\zig\lib\std\builtin.zig:125:31: note: union declared here
+pub const CallingConvention = union(enum(u8)) {
+                              ^~~~~
+src\postprocess.zig:104:56: error: incompatible types: 'i32' and 'u32'
+                out[y * w + x] = fb.pixels[@intCast(sy * w + sx)];
+                                                    ~~~^~~
+src\postprocess.zig:104:53: note: type 'i32' here
+                out[y * w + x] = fb.pixels[@intCast(sy * w + sx)];
+                                                    ^~
+src\postprocess.zig:104:58: note: type 'u32' here
+                out[y * w + x] = fb.pixels[@intCast(sy * w + sx)];
+                                                         ^
+error: 3 compilation errors
+failed command: "C:\\zig\\zig.exe" build-exe -luser32 -ODebug -target x86_64-windows -mcpu baseline "-Mroot=C:\\Users\\cyber\\Downloads\\projects\\nebula\\src\\main.zig" -lc --cache-dir .zig-cache --global-cache-dir "C:\\Users\\cyber\\AppData\\Local\\zig" --name nebula --zig-lib-dir "C:\\zig\\lib\\" --listen=-
+
+Build Summary: 0/3 steps succeeded (1 failed)
+install transitive failure
++- install nebula transitive failure
+   +- compile exe nebula Debug x86_64-windows 3 errors
+
+error: the following build command failed with exit code 1:
+.zig-cache\o\9c12c9c556e37b28a972bceafb751910\build.exe C:\zig\zig.exe C:\zig\lib C:\Users\cyber\Downloads\projects\nebula .zig-cache C:\Users\cyber\AppData\Local\zig --seed 0x60613124 -Z3176b7fbf4f95779 -Dtarget=x86_64-windows

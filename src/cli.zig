@@ -1,0 +1,80 @@
+const std = @import("std");
+
+pub const Args = struct {
+    seed: ?u64 = null,
+    mood: []const u8 = "random",
+    width: u32 = 3840,
+    height: u32 = 2160,
+    samples: u32 = 256,
+    output: ?[]const u8 = null,
+    no_set: bool = false,
+    cpu_only: bool = false,
+    help: bool = false,
+};
+
+const USAGE =
+    \\NEBULA – Procedural Wallpaper Generator
+    \\
+    \\Usage: nebula [options]
+    \\
+    \\Options:
+    \\  --seed <u64>      Seed for generation (default: today's date YYYYMMDD)
+    \\  --mood <name>     calm | chaos | geometric | random  (default: random)
+    \\  --width <px>      Image width   (default: 3840)
+    \\  --height <px>     Image height  (default: 2160)
+    \\  --samples <n>     Rays per pixel (default: 256)
+    \\  --output <path>   Output PNG path (default: nebula_<seed>.png)
+    \\  --no-set          Don't set as desktop wallpaper, only save PNG
+    \\  --cpu             Force CPU rendering (disable CUDA)
+    \\  --help            Show this help
+    \\
+;
+
+pub fn parse(args_slice: []const [:0]const u8) !Args {
+    var args = Args{};
+    if (args_slice.len <= 1) return args;
+
+    var i: usize = 1;
+    while (i < args_slice.len) : (i += 1) {
+        const arg = args_slice[i];
+        if (std.mem.eql(u8, arg, "--help") or std.mem.eql(u8, arg, "-h")) {
+            args.help = true;
+        } else if (std.mem.eql(u8, arg, "--no-set")) {
+            args.no_set = true;
+        } else if (std.mem.eql(u8, arg, "--cpu")) {
+            args.cpu_only = true;
+        } else if (std.mem.eql(u8, arg, "--seed")) {
+            i += 1;
+            if (i >= args_slice.len) return error.MissingArg;
+            args.seed = try std.fmt.parseInt(u64, args_slice[i], 10);
+        } else if (std.mem.eql(u8, arg, "--mood")) {
+            i += 1;
+            if (i >= args_slice.len) return error.MissingArg;
+            args.mood = args_slice[i];
+        } else if (std.mem.eql(u8, arg, "--width")) {
+            i += 1;
+            if (i >= args_slice.len) return error.MissingArg;
+            args.width = try std.fmt.parseInt(u32, args_slice[i], 10);
+        } else if (std.mem.eql(u8, arg, "--height")) {
+            i += 1;
+            if (i >= args_slice.len) return error.MissingArg;
+            args.height = try std.fmt.parseInt(u32, args_slice[i], 10);
+        } else if (std.mem.eql(u8, arg, "--samples")) {
+            i += 1;
+            if (i >= args_slice.len) return error.MissingArg;
+            args.samples = try std.fmt.parseInt(u32, args_slice[i], 10);
+        } else if (std.mem.eql(u8, arg, "--output")) {
+            i += 1;
+            if (i >= args_slice.len) return error.MissingArg;
+            args.output = args_slice[i];
+        } else {
+            std.debug.print("Unknown option: {s}\n", .{arg});
+            return error.UnknownArg;
+        }
+    }
+    return args;
+}
+
+pub fn printUsage() void {
+    std.debug.print("{s}", .{USAGE});
+}

@@ -1,0 +1,6 @@
+C:\Users\cyber\Downloads\projects\nebula\cuda\kernels.cu(221): error: redeclaration cannot add dllexport/dllimport to "nebula_render_gpu" (declared at line 23 of C:\Users\cyber\Downloads\projects\nebula\cuda\cuda_bridge.h)
+  extern "C" __declspec(dllexport) void nebula_render_gpu(
+                                        ^
+
+1 error detected in the compilation of "cuda/kernels.cu".
+kernels.cu

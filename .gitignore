@@ -1,0 +1,25 @@
+# --- Zig ---
+zig-cache/
+zig-out/
+.zig-cache/
+
+# --- CUDA / Binaries ---
+*.dll
+*.lib
+*.exp
+*.exe
+*.pdb
+*.obj
+
+# --- NEBULA Outputs ---
+nebula_*.png
+generated/*.png
+!generated/.gitkeep
+
+# --- IDE / System ---
+.vscode/
+.vs/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
