@@ -4,6 +4,7 @@ const composer = @import("composer.zig");
 
 test {
     _ = @import("postprocess.zig");
+    _ = @import("events.zig");
 }
 
 pub fn main(init: std.process.Init) !void {

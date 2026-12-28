@@ -16,6 +16,7 @@ pub fn build(b: *std.Build) void {
     // On Windows we need user32 for SystemParametersInfoW
     exe.root_module.linkSystemLibrary("user32", .{});
     exe.root_module.link_libc = true;
+    exe.root_module.addCSourceFile(.{ .file = b.path("src/events.c") });
 
     b.installArtifact(exe);
 

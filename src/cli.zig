@@ -5,7 +5,8 @@ pub const Args = struct {
     mood: []const u8 = "random",
     width: u32 = 3840,
     height: u32 = 2160,
-    samples: u32 = 256,
+    samples: ?u32 = null,
+    classic: bool = false,
     output: ?[]const u8 = null,
     no_set: bool = false,
     cpu_only: bool = false,
@@ -19,10 +20,12 @@ const USAGE =
     \\
     \\Options:
     \\  --seed <u64>      Seed for generation (default: today's date YYYYMMDD)
-    \\  --mood <name>     calm | chaos | geometric | strange | random  (default: random)
+    \\  --mood <name>     life | universe | death | pain | suffering | biology | chemistry
+    \\                    calm | chaos | geometric | strange | random (default: random)
+    \\  --classic         Use the original path-traced presets
     \\  --width <px>      Image width   (default: 3840)
     \\  --height <px>     Image height  (default: 2160)
-    \\  --samples <n>     Rays per pixel (default: 256)
+    \\  --samples <n>     Samples per pixel (events: 4, classic: 256)
     \\  --output <path>   Output PNG path (default: nebula_<seed>.png)
     \\  --no-set          Don't set as desktop wallpaper, only save PNG
     \\  --cpu             Force CPU rendering (disable CUDA)
@@ -41,6 +44,8 @@ pub fn parse(args_slice: []const [:0]const u8) !Args {
             args.help = true;
         } else if (std.mem.eql(u8, arg, "--no-set")) {
             args.no_set = true;
+        } else if (std.mem.eql(u8, arg, "--classic")) {
+            args.classic = true;
         } else if (std.mem.eql(u8, arg, "--cpu")) {
             args.cpu_only = true;
         } else if (std.mem.eql(u8, arg, "--seed")) {
@@ -76,6 +81,8 @@ pub fn parse(args_slice: []const [:0]const u8) !Args {
         std.debug.print("Width, height, and samples must be greater than zero.\n", .{});
         return error.InvalidRenderSettings;
     }
+    if ((args.samples orelse 4) > std.math.maxInt(i32) or
+        @as(u64, args.width) * args.height > std.math.maxInt(i32) / 3) return error.RenderTooLarge;
     return args;
 }
 

@@ -2,7 +2,7 @@
 
 **Daily Procedural Wallpaper Generator — written in Zig**
 
-Generates a high-resolution wallpaper using ray tracing and procedural generation. The default seed changes daily.
+Generates a high-resolution wallpaper from seeded mathematical fields. The default seed changes daily. Use `--classic` to revisit the original ray-traced scenes.
 
 ---
 
@@ -31,7 +31,7 @@ The executable lands at `zig-out\bin\nebula.exe`.
 
 ## GPU Acceleration (optional but recommended)
 
-Compile the CUDA kernel as a DLL (run once after installing CUDA Toolkit):
+Build the DLL in a Visual Studio developer shell after installing CUDA and whenever `cuda/kernels.cu` or `cuda/events.h` changes.
 
 ```powershell
 # From the nebula project root:
@@ -50,15 +50,33 @@ NEBULA loads `nebula_cuda.dll` at render time. If the DLL is unavailable, it use
 .\zig-out\bin\nebula.exe [options]
 
   --seed <u64>      Seed (default: local date as YYYYMMDD)
-  --mood <name>     calm | chaos | geometric | strange | random  (default: random)
+  --mood <name>     life | universe | death | pain | suffering | biology | chemistry
+                    calm | chaos | geometric | strange | random (default: random)
+  --classic         Use the original path-traced presets
   --width <px>      Width  (default: 3840)
   --height <px>     Height (default: 2160)
-  --samples <n>     Rays per pixel (default: 256 — lower = faster)
+  --samples <n>     Samples per pixel (events: 4, classic including chaos: 256)
   --output <path>   Output PNG path (default: nebula_<seed>.png)
   --no-set          Save PNG but don't set as desktop wallpaper
   --cpu             Force CPU even if GPU DLL is present
   --help            Show help
 ```
+
+### Events
+
+The default `random` selects one of seven processes by seed. The CPU and CUDA renderers evaluate the same two-dimensional fields at jittered subpixel positions, then apply HDR bloom, exposure, tone mapping and dithering. These are artistic interpretations of natural processes.
+
+| Mood | How the image forms |
+| --- | --- |
+| `life` | A branching colony splits into thinner filaments in a turbulent current. |
+| `universe` | Differential rotation winds gas and dust around a bright core. |
+| `death` | A cooling shock front breaks into layers of ejecta. |
+| `pain` | A bright fissure illuminates secondary fractures. |
+| `suffering` | A field of fibers strains through a narrow opening. |
+| `biology` | Distorted cellular boundaries enclose translucent bodies and nuclei. |
+| `chemistry` | Two spiral wave fronts collide in a turbulent film. |
+
+The shortcuts `calm`, `geometric`, and `strange` select life, chemistry, and biology respectively. `chaos` keeps the original renderer. Append `--classic` to reproduce older calm, geometric, strange or random renders.
 
 ### Quick examples
 
@@ -69,8 +87,8 @@ NEBULA loads `nebula_cuda.dll` at render time. If the DLL is unavailable, it use
 # Fast preview (320x180, 4 samples, CPU, no wallpaper set)
 .\zig-out\bin\nebula.exe --width 320 --height 180 --samples 4 --cpu --no-set
 
-# Calm pastel mood
-.\zig-out\bin\nebula.exe --mood calm --output calm_today.png
+# Render a stellar remnant
+.\zig-out\bin\nebula.exe --mood death --seed 714 --no-set --output remnant.png
 
 # Reproduce a specific past image
 .\zig-out\bin\nebula.exe --seed 20260304 --no-set
@@ -81,7 +99,7 @@ NEBULA loads `nebula_cuda.dll` at render time. If the DLL is unavailable, it use
 
 ---
 
-## How It Works
+## Classic renderer
 
 ```
 dateSeed() / --seed

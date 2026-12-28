@@ -2,11 +2,31 @@
  * NEBULA – High-Entropy Abstract Swarm Engine
  */
 #include "cuda_bridge.h"
+#include "events.h"
 #include <curand_kernel.h>
 #include <math.h>
 #include <float.h>
 
 #define MAX_DIST 150.0f
+
+__global__ void event_kernel(Radiance* pixels, int w, int h, int samples, uint64_t seed, int event) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x < w && y < h)
+        pixels[y*w+x] = eventPixel(x,y,w,h,samples,seed,event);
+}
+
+extern "C" __declspec(dllexport) int nebula_event_gpu(float* output, int w, int h, int samples, uint64_t seed, int event) {
+    Radiance* pixels = nullptr;
+    size_t bytes = (size_t)w*h*sizeof(Radiance);
+    if (cudaMalloc(&pixels, bytes) != cudaSuccess) return 0;
+    dim3 block(16,16), grid((w+15)/16, (h+15)/16);
+    event_kernel<<<grid,block>>>(pixels,w,h,samples,seed,event);
+    bool success = cudaGetLastError() == cudaSuccess &&
+        cudaMemcpy(output,pixels,bytes,cudaMemcpyDeviceToHost) == cudaSuccess;
+    cudaFree(pixels);
+    return success;
+}
 
 struct Vec3 { float x, y, z; };
 struct Ray { Vec3 origin, dir; };
