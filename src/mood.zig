@@ -2,7 +2,7 @@ const m   = @import("math.zig");
 const Vec3 = m.Vec3;
 const Rng  = m.Rng;
 
-pub const MoodKind = enum { calm, chaos, geometric, random };
+pub const MoodKind = enum { calm, chaos, geometric, strange, random };
 
 pub const Mood = struct {
     kind: MoodKind,
@@ -63,17 +63,31 @@ pub const Mood = struct {
         };
     }
 
+    pub fn strange() Mood {
+        return .{
+            .kind = .strange,
+            .saturation = 1.0, .brightness = 1.35, .pastel = 0.0,
+            .sphere_count = 120, .chaos_factor = 1.0,
+            .toon_shading = false, .fisheye = true,
+            .emit_chance = 0.42, .glass_chance = 0.32,
+            .pp_bloom = true, .pp_kaleid = true, .pp_pixel_sort = true,
+            .pp_dither = true, .pp_color_grade = true,
+        };
+    }
+
     pub fn fromKind(kind: MoodKind, rng: *Rng) Mood {
         return switch (kind) {
             .calm      => calm(),
             .chaos     => chaos(),
             .geometric => geometric(),
+            .strange   => strange(),
             .random    => {
                 // randomly pick one or blend
-                return switch (rng.usize_range(0, 3)) {
+                return switch (rng.usize_range(0, 4)) {
                     0 => calm(),
                     1 => chaos(),
-                    else => geometric(),
+                    2 => geometric(),
+                    else => strange(),
                 };
             },
         };

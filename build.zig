@@ -20,7 +20,7 @@ pub fn build(b: *std.Build) void {
     b.installArtifact(exe);
 
     // ── Run step ─────────────────────────────────────────────────────────────
-    const run_cmd = b.addRunArtifact(exe);
+    const run_cmd = b.addSystemCommand(&.{b.getInstallPath(.bin, exe.out_filename)});
     run_cmd.step.dependOn(b.getInstallStep());
     if (b.args) |args| run_cmd.addArgs(args);
     const run_step = b.step("run", "Run NEBULA");

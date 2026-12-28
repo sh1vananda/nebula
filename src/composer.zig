@@ -5,9 +5,11 @@ const gpu = @import("gpu.zig");
 const pp = @import("postprocess.zig");
 const png = @import("png.zig");
 const mood_sys = @import("mood.zig");
+const seed_sys = @import("seed.zig");
 const m = @import("math.zig");
 const proc = @import("procedural.zig");
 const cam_sys = @import("camera.zig");
+const wallpaper = @import("wallpaper.zig");
 
 pub const RenderResult = struct {
     output_path: []const u8,
@@ -16,15 +18,16 @@ pub const RenderResult = struct {
     used_gpu: bool,
 };
 
-pub fn run(args: cli.Args, ally: std.mem.Allocator) !RenderResult {
-    const seed: u64 = args.seed orelse @intCast(std.time.milliTimestamp());
+pub fn run(args: cli.Args, io: std.Io, ally: std.mem.Allocator) !RenderResult {
+    const seed: u64 = args.seed orelse seed_sys.dateSeed();
     var rng = m.Rng.init(seed);
 
-    const mood_kind: mood_sys.MoodKind = if (std.mem.eql(u8, args.mood, "chaos")) .chaos else if (std.mem.eql(u8, args.mood, "geometric")) .geometric else if (std.mem.eql(u8, args.mood, "calm")) .calm else .random;
+    const mood_kind: mood_sys.MoodKind = if (std.mem.eql(u8, args.mood, "chaos")) .chaos else if (std.mem.eql(u8, args.mood, "geometric")) .geometric else if (std.mem.eql(u8, args.mood, "strange")) .strange else if (std.mem.eql(u8, args.mood, "calm")) .calm else .random;
     const mood = mood_sys.Mood.fromKind(mood_kind, &rng);
 
     // ── Generate Scene ───────────────────────────────────────────────────────
-    const gen_kind = proc.randomKind(&mood, &rng);
+    const selected_kind = proc.randomKind(&mood, &rng);
+    const gen_kind = if (args.cpu_only and selected_kind == .mega) .formula else selected_kind;
     var scene = try proc.generate(ally, &rng, &mood, gen_kind);
     defer scene.deinit(ally);
 
@@ -33,16 +36,23 @@ pub fn run(args: cli.Args, ally: std.mem.Allocator) !RenderResult {
     defer fb.deinit();
 
     const aspect = @as(f32, @floatFromInt(fb.width)) / @as(f32, @floatFromInt(fb.height));
-    const cam = cam_sys.randomCamera(scene.centroid(), scene.boundingRadius(), &rng, aspect);
+    var camera_rng = rng;
+    var cam = cam_sys.randomCamera(scene.centroid(), scene.boundingRadius(), &camera_rng, aspect, mood.kind);
 
     // ── Render ───────────────────────────────────────────────────────────────
     const render_samples: u32 = args.samples;
     std.debug.print("\n  Rendering...\n", .{});
 
-    const used_gpu = gpu.renderGpu(&fb, &scene, &cam, render_samples, seed, ally);
+    const used_gpu = !args.cpu_only and gpu.renderGpu(&fb, &scene, &cam, render_samples, seed, ally);
     if (!used_gpu) {
-        std.debug.print("  GPU failed, falling back to CPU...\n", .{});
-        try rt.render(&fb, &scene, &cam, render_samples, seed, ally);
+        if (gen_kind == .mega) {
+            const cpu_scene = try proc.generate(ally, &rng, &mood, .formula);
+            scene.deinit(ally);
+            scene = cpu_scene;
+            cam = cam_sys.randomCamera(scene.centroid(), scene.boundingRadius(), &rng, aspect, mood.kind);
+        }
+        std.debug.print("  Rendering on CPU.\n", .{});
+        try rt.render(&fb, &scene, &cam, render_samples, seed, io, ally);
     } else {
         std.debug.print("  GPU render complete.\n", .{});
     }
@@ -51,17 +61,32 @@ pub fn run(args: cli.Args, ally: std.mem.Allocator) !RenderResult {
     var pp_rng = m.Rng.init(seed ^ 0x5678);
     const pp_opts = pp.PostProcessOpts{
         .bloom = mood.pp_bloom,
+        .bloom_r = if (mood.kind == .strange) 18 else 8,
+        .bloom_str = if (mood.kind == .strange) 0.28 else 0.3,
+        .bloom_thr = if (mood.kind == .strange) 0.5 else 0.7,
         .kaleid = mood.pp_kaleid,
+        .kaleid_segs = if (mood.kind == .strange) 11 else 6,
         .pixel_sort = mood.pp_pixel_sort,
+        .sort_thr = if (mood.kind == .strange) 0.42 else 0.5,
+        .dither = mood.pp_dither,
+        .dither_str = if (mood.kind == .strange) 0.03 else 0.015,
         .color_grade = mood.pp_color_grade,
-        .dither = true,
+        .grade_lift = if (mood.kind == .strange) .{ .x = 0.0, .y = 0.03, .z = 0.08 } else .{ .x = 0.0, .y = 0.0, .z = 0.02 },
+        .grade_gamma = if (mood.kind == .strange) .{ .x = 0.82, .y = 1.08, .z = 0.9 } else .{ .x = 1.0, .y = 0.95, .z = 1.05 },
+        .grade_gain = if (mood.kind == .strange) .{ .x = 1.08, .y = 0.95, .z = 1.22 } else .{ .x = 1.0, .y = 1.0, .z = 0.95 },
     };
     try pp.applyAll(&fb, pp_opts, &pp_rng, ally);
 
     // ── Save ─────────────────────────────────────────────────────────────────
-    const out_path = if (args.output) |o| o else try std.fmt.allocPrint(ally, "nebula_{d}.png", .{seed});
+    const out_path = if (args.output) |o| try ally.dupe(u8, o) else try std.fmt.allocPrint(ally, "nebula_{d}.png", .{seed});
+    errdefer ally.free(out_path);
     std.debug.print("  Saving to {s}...\n", .{out_path});
     try png.writePng(out_path, &fb);
+    if (!args.no_set) {
+        setWallpaper(io, out_path, ally) catch |err| {
+            std.debug.print("  Could not set desktop wallpaper: {s}\n", .{@errorName(err)});
+        };
+    }
 
     return RenderResult{
         .output_path = out_path,
@@ -69,4 +94,10 @@ pub fn run(args: cli.Args, ally: std.mem.Allocator) !RenderResult {
         .mood_name = @tagName(mood.kind),
         .used_gpu = used_gpu,
     };
+}
+
+fn setWallpaper(io: std.Io, path: []const u8, ally: std.mem.Allocator) !void {
+    const absolute_path = try wallpaper.resolveAbsPath(io, path, ally);
+    defer ally.free(absolute_path);
+    try wallpaper.setWallpaper(absolute_path);
 }

@@ -1,0 +1,3 @@
+kernels.cu
+tmpxft_00000168_00000000-10_kernels.cudafe1.cpp
+   Creating library zig-out\bin\nebula_cuda.lib and object zig-out\bin\nebula_cuda.exp

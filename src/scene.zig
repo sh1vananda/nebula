@@ -164,6 +164,7 @@ pub const Bvh = struct {
     objects: []u32, // sphere indices sorted by BVH build
 
     pub fn hit(self: Bvh, spheres: []const Sphere, ray: Ray, t_min: f32, t_max: f32) ?HitRecord {
+        if (self.nodes.len == 0) return null;
         return hitNode(self, spheres, ray, t_min, t_max, 0);
     }
 };

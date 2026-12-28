@@ -1,4 +1,4 @@
-/// CPU multithreaded path tracer using std.Thread.Pool.
+/// CPU multithreaded path tracer using a group of tile jobs.
 const std  = @import("std");
 const m    = @import("math.zig");
 const mat  = @import("material.zig");
@@ -47,10 +47,12 @@ fn rayColor(ray: Ray, scene: *const sc.Scene, depth: u32, rng: *Rng) Vec3 {
         return emitted;
     }
 
-    // Background gradient
+    // Patterned backdrop instead of a smooth sky gradient.
     const unit = Vec3.normalize(ray.dir);
-    const t = 0.5 * (unit.y + 1.0);
-    return Vec3.lerp(scene.background, Vec3.add(scene.background, Vec3.splat(0.3)), t);
+    const bands = 0.5 + 0.5 * @sin(unit.x * 7.0 + unit.y * 11.0 + unit.z * 5.0);
+    const weave = 0.35 + 0.65 * @abs(@sin(unit.x * 13.0) * @sin(unit.y * 9.0) * @sin(unit.z * 7.0));
+    const tint = Vec3.lerp(scene.background, Vec3.add(scene.background, Vec3.splat(0.35)), bands);
+    return Vec3.scale(tint, weave);
 }
 
 // ─── Tile task ───────────────────────────────────────────────────────────────
@@ -96,6 +98,7 @@ pub fn render(
     camera:  *const cam.Camera,
     samples: u32,
     seed:    u64,
+    io:      std.Io,
     ally:    std.mem.Allocator,
 ) !void {
     const w = fb.width;
@@ -129,14 +132,8 @@ pub fn render(
         }
     }
 
-    const num_threads = @max(1, std.Thread.getCpuCount() catch 4);
-    var pool: std.Thread.Pool = undefined;
-    try pool.init(.{ .allocator = ally, .n_jobs = @intCast(num_threads) });
-    defer pool.deinit();
-
-    var wg = std.Thread.WaitGroup{};
-    for (jobs) |*job| {
-        pool.spawnWg(&wg, renderTile, .{job.*});
-    }
-    pool.waitAndWork(&wg);
+    var group: std.Io.Group = .init;
+    defer group.cancel(io);
+    for (jobs) |job| group.async(io, renderTile, .{job});
+    try group.await(io);
 }

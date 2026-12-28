@@ -19,7 +19,7 @@ const USAGE =
     \\
     \\Options:
     \\  --seed <u64>      Seed for generation (default: today's date YYYYMMDD)
-    \\  --mood <name>     calm | chaos | geometric | random  (default: random)
+    \\  --mood <name>     calm | chaos | geometric | strange | random  (default: random)
     \\  --width <px>      Image width   (default: 3840)
     \\  --height <px>     Image height  (default: 2160)
     \\  --samples <n>     Rays per pixel (default: 256)
@@ -71,6 +71,10 @@ pub fn parse(args_slice: []const [:0]const u8) !Args {
             std.debug.print("Unknown option: {s}\n", .{arg});
             return error.UnknownArg;
         }
+    }
+    if (!args.help and (args.width == 0 or args.height == 0 or args.samples == 0)) {
+        std.debug.print("Width, height, and samples must be greater than zero.\n", .{});
+        return error.InvalidRenderSettings;
     }
     return args;
 }

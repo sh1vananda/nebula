@@ -2,7 +2,7 @@
 
 **Daily Procedural Wallpaper Generator — written in Zig**
 
-Generates a unique, high-resolution wallpaper every time you run it using ray tracing and procedural generation. No two runs produce the same image.
+Generates a high-resolution wallpaper using ray tracing and procedural generation. The default seed changes daily.
 
 ---
 
@@ -10,7 +10,7 @@ Generates a unique, high-resolution wallpaper every time you run it using ray tr
 
 | Tool | Version | Download |
 |------|---------|----------|
-| **Zig** | 0.13.0 | https://ziglang.org/download/ |
+| **Zig** | Tested with `0.16.0-dev.2682+02142a54d` | https://ziglang.org/download/ |
 | **CUDA Toolkit** *(optional, for GPU)* | 12.x | https://developer.nvidia.com/cuda-downloads |
 | **Visual Studio Build Tools** *(required by nvcc)* | 2022 | https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio-2022 |
 
@@ -40,7 +40,7 @@ nvcc -O3 -arch=sm_86 --shared cuda\kernels.cu -o nebula_cuda.dll
 copy nebula_cuda.dll zig-out\bin\
 ```
 
-NEBULA automatically detects `nebula_cuda.dll` at startup. If it cannot load the DLL, it falls back to CPU rendering silently.
+NEBULA loads `nebula_cuda.dll` at render time. If the DLL is unavailable, it uses the CPU. Use `--cpu` to force the CPU renderer.
 
 ---
 
@@ -49,8 +49,8 @@ NEBULA automatically detects `nebula_cuda.dll` at startup. If it cannot load the
 ```
 .\zig-out\bin\nebula.exe [options]
 
-  --seed <u64>      Seed (default: today YYYYMMDD — same seed = same image)
-  --mood <name>     calm | chaos | geometric | random  (default: random)
+  --seed <u64>      Seed (default: local date as YYYYMMDD)
+  --mood <name>     calm | chaos | geometric | strange | random  (default: random)
   --width <px>      Width  (default: 3840)
   --height <px>     Height (default: 2160)
   --samples <n>     Rays per pixel (default: 256 — lower = faster)
@@ -87,10 +87,10 @@ NEBULA automatically detects `nebula_cuda.dll` at startup. If it cannot load the
 dateSeed() / --seed
       │
       ▼
-   Mood preset (calm / chaos / geometric)
+   Mood preset (calm / chaos / geometric / strange)
       │
       ▼
-   Scene generator (sphere field / Voronoi / mountain / grid / tree)
+   Scene generator (eclipse / glass / dunes / swarm / spires / SDF)
       │
       ▼
    BVH acceleration structure
@@ -100,9 +100,9 @@ dateSeed() / --seed
       │
       ▼
    Path tracer  ──────  GPU (CUDA DLL)  ──────  CPU fallback
-      │                 RTX 3050 sm_86           std.Thread.Pool
+      │                 RTX 3050 sm_86           parallel tile jobs
       ▼
-   Post-processing (ACES tone map → bloom → kaleidoscope → pixel sort → dither)
+   Post-processing (HDR bloom → exposure and ACES tone map → kaleidoscope → pixel sort → dither)
       │
       ▼
    PNG write (zero-dependency zlib stored-block encoder)
@@ -117,11 +117,15 @@ dateSeed() / --seed
 
 | Name | Description |
 |------|-------------|
-| **Sphere Field** | Floating spheres, checker ground, emissive sun |
-| **Voronoi Cells** | Grid of flat tiles with Voronoi-like color variation |
-| **Fractal Mountain** | Perlin-displaced sphere grid forming terrain |
-| **Geometric Grid** | Hard-edge cuboid towers with mirrored metal materials |
-| **L-System Tree** | Recursive branching structure with depth-based coloring |
+| **Eclipse Monolith** | Offset monolith stacks, a backlit sun, and reflective floor tones |
+| **Glass Sculptures** | Variable clusters of glass, metal, and toon-lit forms |
+| **Abstract Dunes** | Wide, overlapping dune spheres with strong horizon lighting |
+| **Chaos Swarm** | Dense randomized field of emissive, glass, metal, and noise objects |
+| **Aurora Spires** | Checker-floor towers made from stacked spheres and glowing caps |
+| **Mega Fractal** | CUDA ray-marched field, with Formula Field as the CPU fallback |
+| **Formula Field** | Strands shaped by a Lorenz attractor |
+| **Reaction Field** | Geometry shaped by a reaction-diffusion simulation |
+| **Assemblage Field** | Layered geometric forms, ribbons, and halos |
 
 ---
 
@@ -132,6 +136,7 @@ dateSeed() / --seed
 | **Calm** | Soft pastels, low object count, bloom, wide DoF |
 | **Chaos** | Neon saturation, dense scene, fisheye, pixel sort + dither |
 | **Geometric** | Toon shading, Voronoi/grid generators, kaleidoscope effect |
+| **Strange** | Dense surreal forms, fisheye framing, and strong color grading |
 
 ---
 
@@ -147,11 +152,7 @@ dateSeed() / --seed
 
 ## Reproducing Images
 
-Every run prints the seed to stdout:
-```
-NEBULA seed: 20260304  (re-run with --seed 20260304 to reproduce)
-```
-Use that seed flag to regenerate any past image exactly.
+Every render prints its seed. To reproduce a render, use the same seed, mood, dimensions, sample count, renderer, and application build.
 
 ---
 
@@ -171,11 +172,11 @@ nebula/
     ├── raytracer.zig   CPU multithreaded path tracer
     ├── gpu.zig         Runtime CUDA DLL loader
     ├── scene.zig       Hittables, BVH, HitRecord
-    ├── procedural.zig  5 scene generators
+    ├── procedural.zig  Scene generators
     ├── material.zig    Lambertian/Metal/Glass/Emissive/Toon
     ├── camera.zig      Camera + DoF + random placement
     ├── math.zig        Vec3, Ray, Xoshiro256 PRNG, Perlin noise
-    ├── mood.zig        Calm/Chaos/Geometric presets
+    ├── mood.zig        Calm/Chaos/Geometric/Strange presets
     ├── seed.zig        Date-based reproducible seeding
     ├── postprocess.zig Bloom, kaleidoscope, pixel sort, dither
     ├── png.zig         Zero-dep PNG encoder

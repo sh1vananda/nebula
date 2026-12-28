@@ -1,13 +1,12 @@
 /// Sets the Windows desktop wallpaper via SystemParametersInfoW.
 const std = @import("std");
 
-// Declare the Win32 function directly — std.os.windows doesn't expose it in 0.13.
 extern "user32" fn SystemParametersInfoW(
     uiAction: u32,
     uiParam: u32,
     pvParam: ?*anyopaque,
     fWinIni: u32,
-) callconv(.C) i32;
+) callconv(.winapi) i32;
 
 pub fn setWallpaper(path: []const u8) !void {
     if (@import("builtin").os.tag != .windows) return;
@@ -34,6 +33,6 @@ pub fn setWallpaper(path: []const u8) !void {
 }
 
 /// Resolve to an absolute path so SystemParametersInfoW works correctly with relative paths.
-pub fn resolveAbsPath(path: []const u8, ally: std.mem.Allocator) ![]u8 {
-    return std.fs.cwd().realpathAlloc(ally, path);
+pub fn resolveAbsPath(io: std.Io, path: []const u8, ally: std.mem.Allocator) ![:0]u8 {
+    return std.Io.Dir.cwd().realPathFileAlloc(io, path, ally);
 }
