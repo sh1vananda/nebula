@@ -1,8 +1,8 @@
 # NEBULA 🌌
 
-**Daily Procedural Wallpaper Generator — written in Zig**
+**Procedural Wallpaper Generator — written in Zig**
 
-Generates a high-resolution wallpaper from seeded mathematical fields. The default seed changes daily. Use `--classic` to revisit the original ray-traced scenes.
+Generates a high-resolution wallpaper from seeded mathematical fields. Each launch draws a fresh 64-bit seed. Use `--daily` for a repeatable daily image or `--seed` to revisit a specific run.
 
 ---
 
@@ -31,7 +31,7 @@ The executable lands at `zig-out\bin\nebula.exe`.
 
 ## GPU Acceleration (optional but recommended)
 
-Build the DLL in a Visual Studio developer shell after installing CUDA and whenever `cuda/kernels.cu` or `cuda/events.h` changes.
+Build the DLL in a Visual Studio developer shell after installing CUDA and whenever the kernel or its headers change. Rebuild the Zig executable too, since the CPU uses the same equations.
 
 ```powershell
 # From the nebula project root:
@@ -49,22 +49,43 @@ NEBULA loads `nebula_cuda.dll` at render time. If the DLL is unavailable, it use
 ```
 .\zig-out\bin\nebula.exe [options]
 
-  --seed <u64>      Seed (default: local date as YYYYMMDD)
+  --seed <u64>      Replay a seed (default: fresh random seed)
+  --daily           Use the local date as YYYYMMDD
   --mood <name>     life | universe | death | pain | suffering | biology | chemistry
-                    calm | chaos | geometric | strange | random (default: random)
+                    calm | chaos | geometric | strange | random | deep | devil | evolve (default)
   --classic         Use the original path-traced presets
   --width <px>      Width  (default: 3840)
   --height <px>     Height (default: 2160)
-  --samples <n>     Samples per pixel (events: 4, classic including chaos: 256)
-  --output <path>   Output PNG path (default: nebula_<seed>.png)
+  --samples <n>     Samples per pixel (devil: 32, deep: 16, other events: 4, classic: 256)
+  --output <path>   Output PNG path (default includes the seed and, for deep or devil, the mood)
   --no-set          Save PNG but don't set as desktop wallpaper
   --cpu             Force CPU even if GPU DLL is present
   --help            Show help
 ```
 
+### Evolution
+
+Run `.\zig-out\bin\nebula.exe --no-set` to save a new PNG. The default `evolve` mode builds a flow from two to four moving sources. Their forces combine rotation, standing waves, pulses, shear, curl and folding. Each tracer carries a changing concentration of an activator and a replenishing fuel supply. The concentration alters its motion. The image records its path, strain and final state after 18 to 45 steps.
+
+Some seeds trace folds in the moving material. Others reveal distorted cellular membranes or light emitted and absorbed along the path. These rules give each run a family resemblance to some other runs. A fresh seed makes exact repeats unlikely, but it cannot guarantee visual uniqueness.
+
+The terminal prints the seed before rendering. To replay the default settings, run `.\zig-out\bin\nebula.exe --seed 12345 --no-set` with the printed number. The default filename contains the seed. Choose a separate `--output` when comparing different settings for the same seed.
+
+### Deep
+
+Run `.\zig-out\bin\nebula.exe --mood deep --no-set` for a fresh 4K volume render. Each ray samples 96 depth intervals through folded material. Seven scales of distortion shape the fine veins, and the front layers absorb light from the layers behind them. The default 16 rays per pixel use staggered depth samples to resolve thin filaments.
+
+For a preview, add `--width 640 --height 360 --samples 4`. Use the same seed at full size to keep the composition. Higher sample counts reduce grain. The seed determines the shape.
+
+### Devil
+
+Run `.\zig-out\bin\nebula.exe --mood devil --no-set` for a fresh 4K render. The seed generates a sequence of 9–17 operations drawn from ten transformations, including inversion, complex squaring, shear, reflection and curl. Operations can repeat. The sequence acts on a 3D volume, with each step carrying some of the previous step's state. The resulting folds determine where the volume emits and absorbs light.
+
+The renderer takes 32 rays per pixel by default, each with up to 144 depth intervals. For a quick look, add `--width 640 --height 360 --samples 4`. Replay a composition with `--seed` and the number from `nebula_devil_<seed>.png`. Rebuild the CUDA DLL to enable GPU acceleration for this mode. Older DLLs fall back to the CPU.
+
 ### Events
 
-The default `random` selects one of seven processes by seed. The CPU and CUDA renderers evaluate the same two-dimensional fields at jittered subpixel positions, then apply HDR bloom, exposure, tone mapping and dithering. These are artistic interpretations of natural processes.
+`--mood random` selects one of seven processes by seed. The CPU and CUDA renderers evaluate the same two-dimensional fields at jittered subpixel positions, then apply HDR bloom, exposure, tone mapping and dithering. These are artistic interpretations of natural processes.
 
 | Mood | How the image forms |
 | --- | --- |
@@ -82,7 +103,7 @@ The shortcuts `calm`, `geometric`, and `strange` select life, chemistry, and bio
 
 ```powershell
 # Today's wallpaper (4K, GPU if available, sets wallpaper automatically)
-.\zig-out\bin\nebula.exe
+.\zig-out\bin\nebula.exe --daily
 
 # Fast preview (320x180, 4 samples, CPU, no wallpaper set)
 .\zig-out\bin\nebula.exe --width 320 --height 180 --samples 4 --cpu --no-set

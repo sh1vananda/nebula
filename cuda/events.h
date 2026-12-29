@@ -242,15 +242,20 @@ FIELD Radiance eventSample(float x, float y, uint32_t key, int event) {
     return light(c.r*fade*expf(tint*1.45f),c.g*fade*expf(asymmetry),c.b*fade*expf(-tint*1.45f));
 }
 
+#include "evolution.h"
+#include "deep.h"
+
 FIELD Radiance eventPixel(int x, int y, int w, int h, int samples, uint64_t seed, int event) {
     uint32_t key = scramble((uint32_t)seed) ^ scramble((uint32_t)(seed >> 32)+941u);
+    uint32_t history = scramble((uint32_t)(seed >> 32) ^ scramble(key+57u));
     uint32_t pixel = latticeKey(x,y,key);
     float scale = 2.f/(float)(w<h?w:h);
     Radiance total = light(0,0,0);
     for (int s=0; s<samples; ++s) {
         float u = (x+unitRandom(pixel+2u*s)-.5f*w)*scale;
         float v = (.5f*h-y-unitRandom(pixel+2u*s+1u))*scale;
-        total = illuminate(total,eventSample(u,v,key,event),1.f);
+        Radiance sample = event == 7 ? evolve(u,v,key,history) : eventSample(u,v,key,event);
+        total = illuminate(total,sample,1.f);
     }
     return light(total.r/samples,total.g/samples,total.b/samples);
 }

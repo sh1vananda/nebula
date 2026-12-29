@@ -9,6 +9,40 @@
 
 #define MAX_DIST 150.0f
 
+__global__ void volume_kernel(Radiance* pixels, int w, int h, int samples, uint64_t seed, int first, int rows, int event) {
+    int x = blockIdx.x * blockDim.x + threadIdx.x;
+    int y = blockIdx.y * blockDim.y + threadIdx.y;
+    if (x < w && y < rows)
+        pixels[y*w+x] = volumePixel(x,y+first,w,h,samples,seed,event);
+}
+
+// Bound the work per launch on a GPU that also drives the desktop.
+static int renderVolume(float* output, int w, int h, int samples, uint64_t seed, int event) {
+    double budget = event == 9 ? 524288.0 : 2097152.0;
+    int batch = (int)fmin(64.0, fmax(1.0, budget / w / samples));
+    Radiance* pixels = nullptr;
+    size_t rowBytes = (size_t)w*sizeof(Radiance);
+    if (cudaMalloc(&pixels, rowBytes*batch) != cudaSuccess) return 0;
+    bool success = true;
+    for (int first=0; first<h && success; first+=batch) {
+        int rows = min(batch,h-first);
+        dim3 block(16,8), grid((w+15)/16,(rows+7)/8);
+        volume_kernel<<<grid,block>>>(pixels,w,h,samples,seed,first,rows,event);
+        success = cudaGetLastError() == cudaSuccess &&
+            cudaMemcpy(output+(size_t)first*w*3,pixels,rows*rowBytes,cudaMemcpyDeviceToHost) == cudaSuccess;
+    }
+    cudaFree(pixels);
+    return success;
+}
+
+extern "C" __declspec(dllexport) int nebula_deep_gpu(float* output, int w, int h, int samples, uint64_t seed, int event) {
+    return event == 8 && renderVolume(output,w,h,samples,seed,event);
+}
+
+extern "C" __declspec(dllexport) int nebula_devil_gpu(float* output, int w, int h, int samples, uint64_t seed, int event) {
+    return event == 9 && renderVolume(output,w,h,samples,seed,event);
+}
+
 __global__ void event_kernel(Radiance* pixels, int w, int h, int samples, uint64_t seed, int event) {
     int x = blockIdx.x * blockDim.x + threadIdx.x;
     int y = blockIdx.y * blockDim.y + threadIdx.y;
@@ -26,6 +60,11 @@ extern "C" __declspec(dllexport) int nebula_event_gpu(float* output, int w, int 
         cudaMemcpy(output,pixels,bytes,cudaMemcpyDeviceToHost) == cudaSuccess;
     cudaFree(pixels);
     return success;
+}
+
+// Separate entry point so an older DLL cannot interpret evolution as chemistry.
+extern "C" __declspec(dllexport) int nebula_evolve_gpu(float* output, int w, int h, int samples, uint64_t seed, int event) {
+    return nebula_event_gpu(output,w,h,samples,seed,event);
 }
 
 struct Vec3 { float x, y, z; };

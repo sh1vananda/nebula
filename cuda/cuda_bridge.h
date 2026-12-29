@@ -24,6 +24,15 @@ typedef struct {
 __declspec(dllexport) int nebula_event_gpu(
     float* output, int w, int h, int samples, uint64_t seed, int event
 );
+__declspec(dllexport) int nebula_evolve_gpu(
+    float* output, int w, int h, int samples, uint64_t seed, int event
+);
+__declspec(dllexport) int nebula_devil_gpu(
+    float* output, int w, int h, int samples, uint64_t seed, int event
+);
+__declspec(dllexport) int nebula_deep_gpu(
+    float* output, int w, int h, int samples, uint64_t seed, int event
+);
 
 __declspec(dllexport) void nebula_render_gpu(
     float*   framebuffer,

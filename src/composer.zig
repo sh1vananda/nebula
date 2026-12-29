@@ -20,7 +20,12 @@ pub const RenderResult = struct {
 };
 
 pub fn run(args: cli.Args, io: std.Io, ally: std.mem.Allocator) !RenderResult {
-    const seed: u64 = args.seed orelse seed_sys.dateSeed();
+    const seed: u64 = args.seed orelse if (args.daily) seed_sys.dateSeed() else fresh: {
+        var value: u64 = undefined;
+        io.random(std.mem.asBytes(&value));
+        break :fresh value;
+    };
+    std.debug.print("  Seed: {d}\n", .{seed});
     var rng = m.Rng.init(seed);
 
     var fb = try rt.Framebuffer.init(ally, args.width, args.height);
@@ -28,11 +33,16 @@ pub fn run(args: cli.Args, io: std.Io, ally: std.mem.Allocator) !RenderResult {
 
     const event = try events.select(args.mood, args.classic, &rng);
     const result = if (event) |kind| RenderInfo{
-        .used_gpu = try events.render(&fb, io, kind, args.samples orelse 4, seed, args.cpu_only),
+        .used_gpu = try events.render(&fb, io, kind, args.samples orelse kind.defaultSamples(), seed, args.cpu_only),
         .mood_name = @tagName(kind),
     } else try renderClassic(&fb, args, seed, io, ally);
 
-    const out_path = if (args.output) |o| try ally.dupe(u8, o) else try std.fmt.allocPrint(ally, "nebula_{d}.png", .{seed});
+    const out_path = if (args.output) |o|
+        try ally.dupe(u8, o)
+    else if (event == .deep or event == .devil)
+        try std.fmt.allocPrint(ally, "nebula_{s}_{d}.png", .{ result.mood_name, seed })
+    else
+        try std.fmt.allocPrint(ally, "nebula_{d}.png", .{seed});
     errdefer ally.free(out_path);
     std.debug.print("  Saving to {s}...\n", .{out_path});
     try png.writePng(out_path, &fb);
@@ -54,7 +64,7 @@ const RenderInfo = struct { used_gpu: bool, mood_name: []const u8 };
 
 fn renderClassic(fb: *rt.Framebuffer, args: cli.Args, seed: u64, io: std.Io, ally: std.mem.Allocator) !RenderInfo {
     var rng = m.Rng.init(seed);
-    const mood_kind = std.meta.stringToEnum(mood_sys.MoodKind, args.mood) orelse return error.UnknownMood;
+    const mood_kind = std.meta.stringToEnum(mood_sys.MoodKind, args.mood) orelse .random;
     const mood = mood_sys.Mood.fromKind(mood_kind, &rng);
 
     // ── Generate Scene ───────────────────────────────────────────────────────

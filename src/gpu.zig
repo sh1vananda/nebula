@@ -159,10 +159,10 @@ fn openRenderer() ?*anyopaque {
     return LoadLibraryExW(dll_name, null, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
 }
 
-pub fn renderEvent(fb: *rt.Framebuffer, samples: u32, seed: u64, event: c_int) bool {
+pub fn renderEvent(fb: *rt.Framebuffer, samples: u32, seed: u64, event: c_int, entry: [:0]const u8) bool {
     const lib = openRenderer() orelse return false;
     defer _ = FreeLibrary(lib);
-    const symbol = GetProcAddress(lib, "nebula_event_gpu") orelse return false;
+    const symbol = GetProcAddress(lib, entry) orelse return false;
     const render: *const fn ([*]Vec3, c_int, c_int, c_int, u64, c_int) callconv(.c) c_int = @ptrCast(@alignCast(symbol));
     return render(fb.pixels.ptr, @intCast(fb.width), @intCast(fb.height), @intCast(samples), seed, event) != 0;
 }

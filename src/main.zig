@@ -5,6 +5,7 @@ const composer = @import("composer.zig");
 test {
     _ = @import("postprocess.zig");
     _ = @import("events.zig");
+    _ = cli;
 }
 
 pub fn main(init: std.process.Init) !void {
@@ -24,6 +25,5 @@ pub fn main(init: std.process.Init) !void {
 
     std.debug.print("\n  ✅ Render complete!\n", .{});
     std.debug.print("  Mood:   {s}\n", .{result.mood_name});
-    std.debug.print("  Seed:   {d}\n", .{result.seed});
     std.debug.print("  Output: {s}\n", .{result.output_path});
 }

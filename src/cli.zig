@@ -2,7 +2,8 @@ const std = @import("std");
 
 pub const Args = struct {
     seed: ?u64 = null,
-    mood: []const u8 = "random",
+    daily: bool = false,
+    mood: []const u8 = "evolve",
     width: u32 = 3840,
     height: u32 = 2160,
     samples: ?u32 = null,
@@ -19,14 +20,15 @@ const USAGE =
     \\Usage: nebula [options]
     \\
     \\Options:
-    \\  --seed <u64>      Seed for generation (default: today's date YYYYMMDD)
+    \\  --seed <u64>      Replay a seed (default: fresh random seed)
+    \\  --daily           Use today's local YYYYMMDD seed
     \\  --mood <name>     life | universe | death | pain | suffering | biology | chemistry
-    \\                    calm | chaos | geometric | strange | random (default: random)
+    \\                    calm | chaos | geometric | strange | random | deep | devil | evolve (default)
     \\  --classic         Use the original path-traced presets
     \\  --width <px>      Image width   (default: 3840)
     \\  --height <px>     Image height  (default: 2160)
-    \\  --samples <n>     Samples per pixel (events: 4, classic: 256)
-    \\  --output <path>   Output PNG path (default: nebula_<seed>.png)
+    \\  --samples <n>     Samples per pixel (devil: 32, deep: 16, other events: 4, classic: 256)
+    \\  --output <path>   Output PNG path (default includes the seed and, for deep or devil, the mood)
     \\  --no-set          Don't set as desktop wallpaper, only save PNG
     \\  --cpu             Force CPU rendering (disable CUDA)
     \\  --help            Show this help
@@ -44,6 +46,8 @@ pub fn parse(args_slice: []const [:0]const u8) !Args {
             args.help = true;
         } else if (std.mem.eql(u8, arg, "--no-set")) {
             args.no_set = true;
+        } else if (std.mem.eql(u8, arg, "--daily")) {
+            args.daily = true;
         } else if (std.mem.eql(u8, arg, "--classic")) {
             args.classic = true;
         } else if (std.mem.eql(u8, arg, "--cpu")) {
@@ -77,6 +81,7 @@ pub fn parse(args_slice: []const [:0]const u8) !Args {
             return error.UnknownArg;
         }
     }
+    if (args.daily and args.seed != null) return error.ConflictingSeeds;
     if (!args.help and (args.width == 0 or args.height == 0 or args.samples == 0)) {
         std.debug.print("Width, height, and samples must be greater than zero.\n", .{});
         return error.InvalidRenderSettings;
@@ -88,4 +93,15 @@ pub fn parse(args_slice: []const [:0]const u8) !Args {
 
 pub fn printUsage() void {
     std.debug.print("{s}", .{USAGE});
+}
+
+test "fresh evolution, daily mode and explicit seeds are distinct" {
+    const defaults = try parse(&.{"nebula"});
+    try std.testing.expectEqualStrings("evolve", defaults.mood);
+    try std.testing.expect(defaults.seed == null and !defaults.daily);
+    const daily = try parse(&.{ "nebula", "--daily" });
+    try std.testing.expect(daily.daily);
+    const replay = try parse(&.{ "nebula", "--seed", "18446744073709551615" });
+    try std.testing.expectEqual(std.math.maxInt(u64), replay.seed.?);
+    try std.testing.expectError(error.ConflictingSeeds, parse(&.{ "nebula", "--daily", "--seed", "0" }));
 }
